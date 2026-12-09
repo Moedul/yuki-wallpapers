@@ -1,0 +1,53 @@
+name: Auto Send Wallpaper Push Notification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'wallpapers.json'
+
+jobs:
+  send-fcm-notification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install firebase-admin
+        run: npm install firebase-admin
+
+      - name: Send Push Notification to all_users
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          node -e '
+            const admin = require("firebase-admin");
+            const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+
+            admin.initializeApp({
+              credential: admin.credential.cert(serviceAccount)
+            });
+
+            const message = {
+              topic: "all_users",
+              notification: {
+                title: "New 4K Wallpapers Added! 🎨✨",
+                body: "Fresh HD & 4K wallpapers are now live in Yuki Wallpaper. Open now to explore!"
+              }
+            };
+
+            admin.messaging().send(message)
+              .then((response) => {
+                console.log("Successfully sent notification:", response);
+              })
+              .catch((error) => {
+                console.error("Error sending notification:", error);
+                process.exit(1);
+              });
+          '
